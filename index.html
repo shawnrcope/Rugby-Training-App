@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Rugby Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1a12;
+    --surface: #1a2b1e;
+    --surface2: #223028;
+    --border: #2e4535;
+    --green: #2d7a47;
+    --green-bright: #3daa60;
+    --gold: #d4a843;
+    --gold-dim: #7a5e20;
+    --text: #e8f0ea;
+    --muted: #6b8f72;
+    --complete: #1a3d24;
+    --complete-border: #2d7a47;
+    --red: #8b3a3a;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: block; }
+
+  /* ── HOME SCREEN ── */
+  #home {
+    padding: 0 0 90px;
+  }
+
+  .home-hero {
+    background: linear-gradient(160deg, #1a3d24 0%, #0f1a12 60%);
+    padding: 48px 20px 32px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .home-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(61,170,96,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-eyebrow {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px;
+    line-height: 1;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .hero-title span { color: var(--green-bright); }
+
+  .hero-sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  /* OVERALL PROGRESS BAR */
+  .overall-progress {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 0;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .progress-label span:first-child {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .progress-label span:last-child {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--gold);
+  }
+
+  .progress-bar-track {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--green-bright));
+    border-radius: 4px;
+    transition: width 0.6s ease;
+  }
+
+  /* WEEK GRID */
+  .section-pad { padding: 24px 20px 0; }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .week-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .week-btn:active { transform: scale(0.96); }
+
+  .week-btn.current {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, #1e2f22, #1a2b1e);
+  }
+
+  .week-btn.complete {
+    border-color: var(--green);
+    background: var(--complete);
+  }
+
+  .week-btn .wk-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    line-height: 1;
+    color: var(--text);
+  }
+
+  .week-btn .wk-label {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .week-btn .wk-progress {
+    font-size: 11px;
+    color: var(--green-bright);
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  .week-btn.complete .wk-num { color: var(--green-bright); }
+  .week-btn.current .wk-num { color: var(--gold); }
+
+  .current-badge {
+    position: absolute;
+    top: 6px; right: 6px;
+    width: 8px; height: 8px;
+    background: var(--gold);
+    border-radius: 50%;
+  }
+
+  /* PHASE LABELS */
+  .phase-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .phase-lbl {
+    text-align: center;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    padding: 0 4px;
+    line-height: 1.3;
+  }
+
+  /* STREAK */
+  .streak-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+
+  .stat-card {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    line-height: 1;
+    color: var(--gold);
+  }
+
+  .stat-lbl {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* TODAY BUTTON */
+  .today-btn {
+    display: block;
+    width: calc(100% - 40px);
+    margin: 20px 20px 0;
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 18px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    text-align: center;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+
+  .today-btn:active { background: var(--green-bright); transform: scale(0.98); }
+
+  /* ── WEEK SCREEN ── */
+  #week-screen { padding-bottom: 40px; }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .back-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 18px;
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .top-bar-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .top-bar-title span { color: var(--gold); }
+
+  .week-phase-badge {
+    background: var(--gold-dim);
+    color: var(--gold);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* DAY TABS */
+  .day-tabs {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    padding: 16px 20px 0;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .day-tabs::-webkit-scrollbar { display: none; }
+
+  .day-tab {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.15s;
+    position: relative;
+  }
+
+  .day-tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  .day-tab.done::after {
+    content: '✓';
+    position: absolute;
+    top: 6px; right: 4px;
+    font-size: 9px;
+    color: var(--green-bright);
+  }
+
+  /* DAY CONTENT */
+  .day-content-area {
+    padding: 20px;
+  }
+
+  .day-type-badge {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+
+  .badge-workout { background: rgba(212,168,67,0.15); color: var(--gold); border: 1px solid var(--gold-dim); }
+  .badge-drill { background: rgba(45,122,71,0.15); color: var(--green-bright); border: 1px solid var(--green); }
+
+  /* EXERCISE ITEMS */
+  .ex-section-title {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 20px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .ex-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .ex-item:active { transform: scale(0.98); }
+
+  .ex-item.checked {
+    background: var(--complete);
+    border-color: var(--complete-border);
+  }
+
+  .ex-check {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: all 0.15s;
+    margin-top: 1px;
+  }
+
+  .ex-item.checked .ex-check {
+    background: var(--green);
+    border-color: var(--green-bright);
+    color: #fff;
+  }
+
+  .ex-info { flex: 1; }
+
+  .ex-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+
+  .ex-item.checked .ex-name {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+
+  .ex-detail {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .ex-item.checked .ex-detail { color: #3d5e45; }
+
+  /* COMPLETE DAY BUTTON */
+  .complete-day-btn {
+    width: 100%;
+    margin-top: 20px;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .complete-day-btn.ready {
+    background: var(--green);
+    border-color: var(--green-bright);
+    color: #fff;
+  }
+
+  .complete-day-btn.done {
+    background: var(--complete);
+    border-color: var(--green);
+    color: var(--green-bright);
+  }
+
+  /* ── CELEBRATION OVERLAY ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .overlay.show { display: flex; }
+
+  .overlay-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px 24px;
+    text-align: center;
+    max-width: 340px;
+    width: 100%;
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .overlay-emoji { font-size: 56px; margin-bottom: 12px; }
+
+  .overlay-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+
+  .overlay-msg {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  .overlay-btn {
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 32px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* ── PROGRESS SCREEN ── */
+  #progress-screen { padding-bottom: 40px; }
+
+  .progress-grid {
+    padding: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .prog-stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+  }
+
+  .prog-stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 44px;
+    line-height: 1;
+    color: var(--gold);
+  }
+
+  .prog-stat-lbl {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .week-progress-list { padding: 0 20px; }
+
+  .week-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .week-row-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--muted);
+    width: 32px;
+    flex-shrink: 0;
+  }
+
+  .week-row.done .week-row-num { color: var(--green-bright); }
+  .week-row.current .week-row-num { color: var(--gold); }
+
+  .week-row-info { flex: 1; }
+
+  .week-row-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .week-row-bar {
+    height: 5px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .week-row-fill {
+    height: 100%;
+    background: var(--green-bright);
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  .week-row-pct {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .week-row.done .week-row-pct { color: var(--green-bright); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 20;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .nav-btn {
+    flex: 1;
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: color 0.15s;
+    border: none;
+    background: none;
+  }
+
+  .nav-btn.active { color: var(--gold); }
+  .nav-btn svg { width: 22px; height: 22px; stroke-width: 1.8; }
+
+  /* RESET BUTTON */
+  .reset-area { padding: 20px; margin-top: 8px; }
+
+  .reset-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--red);
+    border-radius: var(--radius);
+    padding: 14px;
+    color: var(--red);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+
+  /* SCROLLABLE CONTENT ABOVE NAV */
+  .scroll-content {
+    padding-bottom: 70px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════ HOME SCREEN -->
+<div id="home" class="screen active scroll-content">
+  <div class="home-hero">
+    <div class="hero-eyebrow">Off-Season Training</div>
+    <div class="hero-title">RUGBY<br><span>TRACKER</span></div>
+    <div class="hero-sub">8 Weeks · 30 Min Sessions</div>
+    <div class="overall-progress">
+      <div class="progress-label">
+        <span>Overall Progress</span>
+        <span id="overall-pct">0%</span>
+      </div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="overall-bar" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-pad">
+    <div class="streak-row">
+      <div class="stat-card">
+        <div class="stat-num" id="days-done-stat">0</div>
+        <div class="stat-lbl">Days Done</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="streak-stat">0</div>
+        <div class="stat-lbl">Week Streak</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="weeks-left-stat">8</div>
+        <div class="stat-lbl">Weeks Left</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-pad">
+    <div class="section-label">Select Week</div>
+    <div class="week-grid" id="week-grid"></div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════ WEEK SCREEN -->
+<div id="week-screen" class="screen scroll-content">
+  <div class="top-bar">
+    <div class="back-btn" onclick="showScreen('home')">←</div>
+    <div class="top-bar-title" id="week-screen-title">WEEK <span>1</span></div>
+    <div class="week-phase-badge" id="week-phase-badge">Foundation</div>
+  </div>
+
+  <div class="day-tabs" id="day-tabs"></div>
+  <div class="day-content-area" id="day-content-area"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════ PROGRESS SCREEN -->
+<div id="progress-screen" class="screen scroll-content">
+  <div class="top-bar" style="position:relative; top:auto; z-index:1;">
+    <div class="top-bar-title">PROGRESS <span>REPORT</span></div>
+  </div>
+  <div class="progress-grid">
+    <div class="prog-stat"><div class="prog-stat-num" id="p-total-days">0</div><div class="prog-stat-lbl">Days Complete</div></div>
+    <div class="prog-stat"><div class="prog-stat-num" id="p-total-items">0</div><div class="prog-stat-lbl">Exercises Done</div></div>
+    <div class="prog-stat"><div class="prog-stat-num" id="p-weeks-done">0</div><div class="prog-stat-lbl">Weeks Finished</div></div>
+    <div class="prog-stat"><div class="prog-stat-num" id="p-pct">0%</div><div class="prog-stat-lbl">Total Progress</div></div>
+  </div>
+  <div class="week-progress-list" id="week-progress-list"></div>
+  <div class="reset-area">
+    <button class="reset-btn" onclick="confirmReset()">⚠ Reset All Progress</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ CELEBRATION OVERLAY -->
+<div class="overlay" id="celebration">
+  <div class="overlay-card">
+    <div class="overlay-emoji" id="cel-emoji">💪</div>
+    <div class="overlay-title" id="cel-title">DAY DONE!</div>
+    <div class="overlay-msg" id="cel-msg">Keep the streak going.</div>
+    <button class="overlay-btn" onclick="closeCelebration()">KEEP GOING</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════ BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" id="nav-home" onclick="showScreen('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </button>
+  <button class="nav-btn" id="nav-progress" onclick="showScreen('progress-screen')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Progress
+  </button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+// PROGRAM DATA
+// ══════════════════════════════════════════════════════
+
+const PHASES = ['Foundation','Foundation','Development','Development','Intensity','Intensity','Integration','Integration'];
+
+const PROGRAM = {
+  1: {
+    Mon: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Bodyweight Squat', detail: '3 sets × 10 reps · Feet shoulder-width, chest up, knees track over toes. Rest 45 sec.' },
+        { name: 'Push-Up', detail: '3 sets × 6–8 reps · Body straight, lower to floor. Drop to knees if form breaks.' },
+        { name: 'Glute Bridge', detail: '3 sets × 12 reps · Drive hips up, squeeze at top, hold 1 sec.' },
+        { name: 'Dead Bug', detail: '3 sets × 6 reps/side · Lower opposite arm and leg, back flat on floor.' },
+        { name: 'Lateral Band Walk', detail: '2 sets × 10 steps each way · Light band, slight squat position.' },
+        { name: 'Superman Hold', detail: '3 sets × 8 reps (hold 3 sec) · Lift arms and legs off ground simultaneously.' },
+      ],
+      drills: [
+        { name: 'Two-Hand Pass — Static', detail: '3 × 1 min each side · Stand still, pass left-right. Focus on spiral and wrist flick.' },
+        { name: 'Ball Pick-Up', detail: '3 × 10 reps · Ball on ground, crouch, pick up cleanly at speed.' },
+      ]
+    },
+    Tue: {
+      type: 'drill',
+      drills: [
+        { name: 'Footwork Ladder', detail: '4 × 20m · Mark squares with chalk/tape. High knees, 1 foot per box.' },
+        { name: 'Stationary Catch & Pass', detail: '3 × 10 reps each side · Toss to self, catch cleanly, pass to target.' },
+      ]
+    },
+    Wed: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Bodyweight Squat', detail: '3 sets × 10 reps · Same as Monday. Focus on consistent form.' },
+        { name: 'Push-Up', detail: '3 sets × 6–8 reps · Controlled descent, full range of motion.' },
+        { name: 'Glute Bridge', detail: '3 sets × 12 reps · Hold top position for a full second each rep.' },
+        { name: 'Dead Bug', detail: '3 sets × 6 reps/side · Slow and controlled. Lower back stays flat.' },
+        { name: 'Lateral Band Walk', detail: '2 sets × 10 steps each way · Feel the outer hip working.' },
+        { name: 'Superman Hold', detail: '3 sets × 8 reps (hold 3 sec) · Squeeze glutes and back at the top.' },
+      ],
+      drills: [
+        { name: 'Pass While Walking', detail: '3 × length of path · Walk forward, pass ball side to side with each step. Eyes up.' },
+        { name: 'Low Body Position Hold', detail: '3 × 20 sec + 5m walk · Low crouch position. Builds ruck service posture.' },
+      ]
+    },
+    Thu: {
+      type: 'drill',
+      drills: [
+        { name: 'Sprint & Stop', detail: '6 reps · Sprint 10m, stop cleanly, turn. Body control on deceleration.' },
+        { name: 'Ball Under Pressure', detail: '3 × 5 squat jumps · Hold ball securely while jumping. Simulates possession protection.' },
+      ]
+    },
+    Fri: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Bodyweight Squat', detail: '3 sets × 10 reps · Third session — aim for smoother movement than Monday.' },
+        { name: 'Push-Up', detail: '3 sets × 6–8 reps · Goal: perfect form on every single rep.' },
+        { name: 'Glute Bridge', detail: '3 sets × 12 reps · Consistent tempo, both feet flat.' },
+        { name: 'Dead Bug', detail: '3 sets × 6 reps/side · Breathing steady throughout.' },
+        { name: 'Lateral Band Walk', detail: '2 sets × 10 steps each way · Stay upright, no leaning.' },
+        { name: 'Superman Hold', detail: '3 sets × 8 reps (hold 3 sec) · End of week — notice how it feels vs Monday.' },
+      ],
+      drills: [
+        { name: 'Pass While Jogging', detail: '4 × 30m · Jog forward tossing ball up and catching. Keep hands soft.' },
+        { name: 'Direction Change Sprint', detail: '6 reps · Sprint 5m, side-step left, sprint 5m, side-step right.' },
+      ]
+    },
+  },
+  2: {
+    Mon: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Bodyweight Squat', detail: '3 × 12 reps · One more rep per set than last week. Keep quality.' },
+        { name: 'Push-Up', detail: '3 × 8 reps · Slight increase. 2 sec down, pause, press up.' },
+        { name: 'Glute Bridge', detail: '3 × 15 reps · Increase reps. Maintain 1 sec hold at top.' },
+        { name: 'Dead Bug', detail: '3 × 8 reps/side · More reps, same slow control.' },
+        { name: 'Lateral Band Walk', detail: '3 × 10 steps each way · Extra set this week.' },
+        { name: 'Superman Hold', detail: '3 × 10 reps (hold 3 sec) · Two more reps per set.' },
+      ],
+      drills: [
+        { name: 'Two-Hand Pass — Static', detail: '3 × 90 sec each side · 30 extra seconds per set. Pure repetition.' },
+        { name: 'Ball Pick-Up — Speed', detail: '4 × 10 reps · Same drill, faster approach pace this week.' },
+      ]
+    },
+    Tue: {
+      type: 'drill',
+      drills: [
+        { name: 'Footwork Ladder — Faster', detail: '5 × 20m · One extra run. Push the speed slightly.' },
+        { name: 'Catch & Pass — Moving', detail: '3 × 10 reps each side · Start adding a small step before passing.' },
+      ]
+    },
+    Wed: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Bodyweight Squat', detail: '3 × 12 reps · Mid-week check — is your depth improving?' },
+        { name: 'Push-Up', detail: '3 × 8 reps · Slow eccentric (2 sec down) every rep.' },
+        { name: 'Glute Bridge', detail: '3 × 15 reps · Good.' },
+        { name: 'Dead Bug', detail: '3 × 8 reps/side · Deliberately slow.' },
+        { name: 'Lateral Band Walk', detail: '3 × 10 steps each way · Feel it in the outer glute.' },
+        { name: 'Superman Hold', detail: '3 × 10 reps · Strong hold each time.' },
+      ],
+      drills: [
+        { name: 'Pass While Walking — Eyes Up', detail: '4 × length · Eyes fixed ahead, not on the ball. Builds awareness.' },
+        { name: 'Low Crouch Pass', detail: '3 × 10 each side · From ruck position, pass to target 5m away.' },
+      ]
+    },
+    Thu: {
+      type: 'drill',
+      drills: [
+        { name: 'Sprint & Stop — Directional', detail: '8 reps · Sprint 10m, stop, pivot left or right, sprint 5m more.' },
+        { name: 'Ball Toss Coordination', detail: '3 × 15 reps · Toss ball to self, catch one-handed. Alternate hands.' },
+      ]
+    },
+    Fri: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Bodyweight Squat', detail: '3 × 12 reps · End of Phase 1. Notice improvement from Week 1.' },
+        { name: 'Push-Up', detail: '3 × 8–10 reps · Push for 10 if form holds.' },
+        { name: 'Glute Bridge', detail: '3 × 15 reps · Strong finish.' },
+        { name: 'Dead Bug', detail: '3 × 8 reps/side · Smooth and controlled.' },
+        { name: 'Lateral Band Walk', detail: '3 × 10 steps each way · Good.' },
+        { name: 'Superman Hold', detail: '3 × 10 reps · Week 2 complete — well done.' },
+      ],
+      drills: [
+        { name: 'Jogging Pass — Both Sides', detail: '4 × 30m each direction · Left-to-right and right-to-left runs.' },
+        { name: 'Reactive Direction Change', detail: '8 reps · Change direction on own call. Random timing.' },
+      ]
+    },
+  },
+  3: {
+    Mon: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Goblet Squat — Light DB', detail: '3 × 12 reps · Hold DB at chest. Weight teaches posture. Heels down.' },
+        { name: 'Push-Up — Slow Tempo', detail: '3 × 8–10 reps · 2 sec down, 1 sec pause, press up.' },
+        { name: 'Reverse Lunge', detail: '3 × 8 reps/leg · Step back, lower rear knee toward floor. Bodyweight only.' },
+        { name: 'Dumbbell Row', detail: '3 × 10 reps/arm · Hand on bench, pull DB to hip. Elbow close to body.' },
+        { name: 'Plank Hold', detail: '3 × 20 sec · Forearms down, body straight. No hips sagging.' },
+        { name: 'Band Pull-Apart', detail: '3 × 12 reps · Arms extended, pull band to full stretch. Squeeze shoulder blades.' },
+      ],
+      drills: [
+        { name: 'Running Pass — Left', detail: '4 × 30m · Jog and pass left-to-right. Focus on spin and accuracy.' },
+        { name: 'Ground Ball Service', detail: '3 × 10 reps/side · Approach at jog, pick up, fire flat pass to target.' },
+      ]
+    },
+    Tue: {
+      type: 'drill',
+      drills: [
+        { name: 'Cone Weave', detail: '6 runs · 5 cones 2m apart. Weave through at jog speed. Ball carry this week.' },
+        { name: 'T-Drill Sprint', detail: '4 reps · Mark T shape: 10m fwd, 5m left, 10m right, 5m back. Sprint it.' },
+      ]
+    },
+    Wed: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Goblet Squat — Light DB', detail: '3 × 12 reps · Check depth — thighs parallel or below.' },
+        { name: 'Push-Up — Slow Tempo', detail: '3 × 8–10 reps · Same slow tempo. Quality over speed.' },
+        { name: 'Reverse Lunge', detail: '3 × 8 reps/leg · Front knee stays above ankle.' },
+        { name: 'Dumbbell Row', detail: '3 × 10 reps/arm · Full range — arm straight at bottom, elbow high at top.' },
+        { name: 'Plank Hold', detail: '3 × 25 sec · 5 more seconds than Monday.' },
+        { name: 'Band Pull-Apart', detail: '3 × 12 reps · Controlled return — don\'t let band snap back.' },
+      ],
+      drills: [
+        { name: 'One-Handed Catch Drill', detail: '3 × 10 each hand · Toss to self, catch one-handed. Alternate.' },
+        { name: 'Box Step Agility', detail: '3 × 30 sec · Mark 1m square. Step each corner in sequence at speed.' },
+      ]
+    },
+    Thu: {
+      type: 'drill',
+      drills: [
+        { name: 'Pass & Sprint', detail: '8 reps/side · Pass to target (cone), then sprint 10m. Decision + movement.' },
+        { name: 'Low Crouch Pass', detail: '3 × 10 each side · Ruck position, accuracy over power. 5m target.' },
+      ]
+    },
+    Fri: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Goblet Squat — Light DB', detail: '3 × 12 reps · Week 3 final workout. Smooth and controlled.' },
+        { name: 'Push-Up — Slow Tempo', detail: '3 × 10 reps · Go for full 10 if form is solid.' },
+        { name: 'Reverse Lunge', detail: '3 × 10 reps/leg · Two extra reps per leg.' },
+        { name: 'Dumbbell Row', detail: '3 × 12 reps/arm · Two extra reps.' },
+        { name: 'Plank Hold', detail: '3 × 30 sec · Working toward 30 sec benchmark.' },
+        { name: 'Band Pull-Apart', detail: '3 × 15 reps · Build the shoulder health habit.' },
+      ],
+      drills: [
+        { name: 'Reactive Sprint', detail: '10 reps · Parent calls "left" or "right" — player sprints that direction. Reaction time.' },
+        { name: 'Running Pass Under Fatigue', detail: '3 sets · After 2 min jog, practice running passes. Pass quality when tired.' },
+      ]
+    },
+  },
+  4: {
+    Mon: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Goblet Squat — Increase Reps', detail: '4 × 12 reps · Extra set this week. Same light DB.' },
+        { name: 'Push-Up', detail: '4 × 10 reps · Four sets now. Maintain slow tempo.' },
+        { name: 'Reverse Lunge', detail: '3 × 10 reps/leg · Add small DB in each hand if comfortable.' },
+        { name: 'Dumbbell Row', detail: '4 × 10 reps/arm · Extra set. Strong pull each rep.' },
+        { name: 'Plank Hold', detail: '3 × 30 sec · Hold the full 30 seconds.' },
+        { name: 'Band Pull-Apart', detail: '3 × 15 reps · Consistent shoulder work.' },
+      ],
+      drills: [
+        { name: 'Running Pass — Both Sides', detail: '4 × 30m each direction · Alternate left and right passing runs.' },
+        { name: 'Ground Ball Service — Fast', detail: '4 × 10 reps/side · Faster approach this week. Urgency in the pick-up.' },
+      ]
+    },
+    Tue: {
+      type: 'drill',
+      drills: [
+        { name: 'Cone Weave with Ball', detail: '6 runs · Ball carry through cones. No dropping it.' },
+        { name: 'T-Drill — Faster', detail: '5 reps · Beat your Week 3 time. Active rest 40 sec.' },
+      ]
+    },
+    Wed: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Goblet Squat', detail: '4 × 12 reps · Halfway through the program. Notice how much easier this feels.' },
+        { name: 'Push-Up', detail: '4 × 10 reps · Controlled. Good.' },
+        { name: 'Reverse Lunge', detail: '3 × 10 reps/leg · Balance improving?' },
+        { name: 'Dumbbell Row', detail: '4 × 10 reps/arm · Strong pull.' },
+        { name: 'Plank Hold', detail: '3 × 30 sec · Solid.' },
+        { name: 'Band Pull-Apart', detail: '3 × 15 reps · Shoulder health habit.' },
+      ],
+      drills: [
+        { name: 'One-Handed Catch — Moving', detail: '3 × 12 each hand · Now add a walk while doing the one-handed catches.' },
+        { name: 'Pass & Sprint — Combo', detail: '10 reps/side · Pass left or right on own call, then sprint 10m.' },
+      ]
+    },
+    Thu: {
+      type: 'drill',
+      drills: [
+        { name: 'Decision Pass Drill', detail: '3 × 10 reps · Parent points left or right — pass immediately. Fast decision.' },
+        { name: '30m Sprints', detail: '8 reps · Sprint 30m, walk back. First real volume sprint session.' },
+      ]
+    },
+    Fri: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Goblet Squat', detail: '4 × 12 reps · End of Phase 2. Four weeks done.' },
+        { name: 'Push-Up', detail: '4 × 10 reps · Good work.' },
+        { name: 'Reverse Lunge', detail: '3 × 10 reps/leg · Strong finish.' },
+        { name: 'Dumbbell Row', detail: '4 × 10 reps/arm · Full range every rep.' },
+        { name: 'Plank Hold', detail: '3 × 30 sec · Four weeks of consistent core work.' },
+        { name: 'Band Pull-Apart', detail: '3 × 15 reps · Week 4 complete. Halfway there.' },
+      ],
+      drills: [
+        { name: 'Full Footwork Circuit', detail: '3 rounds · Cone weave + T-drill + 30m sprint. Rest 60 sec between rounds.' },
+        { name: 'Fatigue Pass Test', detail: '3 × 10/side · After a 1 min jog, passing accuracy test each side.' },
+      ]
+    },
+  },
+  5: {
+    Mon: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Squat Jump', detail: '3 × 8 reps · Bodyweight. Explode up, land softly with bent knees. Land mechanics matter.' },
+        { name: 'DB Split Squat', detail: '3 × 8 reps/leg · Light DB each hand. One foot forward, one back. Lower rear knee.' },
+        { name: 'Push-Up to T-Rotation', detail: '3 × 6 reps/side · Push-up then rotate to side plank, reach top arm up.' },
+        { name: 'DB Romanian Deadlift', detail: '3 × 10 reps · Hinge at hips, DBs down shins, back flat. Drive hips forward to stand.' },
+        { name: 'Fitness Circuit', detail: '2 rounds · 10 squat jumps → 10 push-ups → 20 high knees → 10 bridges → 30 sec plank. Rest 90 sec.' },
+        { name: 'Band Row — Standing', detail: '3 × 12 reps · Anchor band at chest. Row both hands to sides. Chest up.' },
+      ],
+      drills: [
+        { name: 'Sprint → Pick → Pass', detail: '8 reps/side · Sprint 10m to ball on ground, pick up, pass to target 5m away.' },
+        { name: 'Spin Pass — Stationary', detail: '3 × 1 min/side · Generate spin off fingertips. Wrist strength and pass quality.' },
+      ]
+    },
+    Tue: {
+      type: 'drill',
+      drills: [
+        { name: '5-10-5 Agility Shuttle', detail: '6 reps · Sprint 5m right, 10m left, 5m right back. Rest 45 sec.' },
+        { name: 'Ball Juggle + Catch', detail: '3 × 10 reps · Toss ball up, clap once, catch. Then clap twice. Hand-eye timing.' },
+      ]
+    },
+    Wed: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Squat Jump', detail: '3 × 8 reps · Soft landing every time. No crashing down.' },
+        { name: 'DB Split Squat', detail: '3 × 8 reps/leg · Balance is the challenge. Control the descent.' },
+        { name: 'Push-Up to T-Rotation', detail: '3 × 6 reps/side · Rotate fully. Hips stacked.' },
+        { name: 'DB Romanian Deadlift', detail: '3 × 10 reps · Feel the hamstring stretch. Drive through heels.' },
+        { name: 'Fitness Circuit', detail: '2 rounds · Same circuit as Monday. Can you do it faster?' },
+        { name: 'Band Row — Standing', detail: '3 × 12 reps · Squeeze shoulder blades at the end of each pull.' },
+      ],
+      drills: [
+        { name: 'Decision Pass Drill', detail: '3 × 10 reps · Parent points left or right — pass immediately. No hesitation.' },
+        { name: '30m Sprint — 10 reps', detail: '10 × 30m · Sprint full effort, walk back. Pure fitness work.' },
+      ]
+    },
+    Thu: {
+      type: 'drill',
+      drills: [
+        { name: 'Ball in Contact Drill', detail: '6 reps · Hold ball, parent applies gentle forward resistance. Stay low, drive 3m.' },
+        { name: 'Dummy Pass → Real Pass', detail: '3 × 8 each side · Fake one direction, execute real pass other direction.' },
+      ]
+    },
+    Fri: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Squat Jump', detail: '3 × 10 reps · Two more reps than Monday. Power output.' },
+        { name: 'DB Split Squat', detail: '3 × 10 reps/leg · Two extra reps.' },
+        { name: 'Push-Up to T-Rotation', detail: '3 × 8 reps/side · Two more reps.' },
+        { name: 'DB Romanian Deadlift', detail: '3 × 12 reps · Increasing reps. Keep back flat.' },
+        { name: 'Fitness Circuit', detail: '3 rounds · One extra round. This will be tough.' },
+        { name: 'Band Row', detail: '3 × 15 reps · Three more reps per set.' },
+      ],
+      drills: [
+        { name: 'Full Sequence Drill', detail: '8 reps · Sprint → crouch → pick from ground → sprint 5m → pass on command.' },
+        { name: 'Interval Run — 5 min', detail: '5 × (30 sec hard / 30 sec walk) · At park. Simple aerobic block.' },
+      ]
+    },
+  },
+  6: {
+    Mon: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Squat Jump', detail: '4 × 10 reps · Extra set. Explosive every rep.' },
+        { name: 'DB Split Squat', detail: '4 × 10 reps/leg · Extra set. Strong single-leg work.' },
+        { name: 'Push-Up to T-Rotation', detail: '3 × 8 reps/side · Consistent rotation quality.' },
+        { name: 'DB Romanian Deadlift', detail: '4 × 10 reps · Extra set. Posterior chain strength.' },
+        { name: 'Fitness Circuit', detail: '3 rounds · Same as Week 5 Friday. This should feel more manageable now.' },
+        { name: 'Band Row', detail: '4 × 12 reps · Extra set. Pull strong.' },
+      ],
+      drills: [
+        { name: 'Sprint → Pick → Pass — Fast', detail: '10 reps/side · Faster approach than last week. Quick service off the ground.' },
+        { name: 'Spin Pass — Running', detail: '4 × 30m/side · Now spinning the ball while running. Quality over speed.' },
+      ]
+    },
+    Tue: {
+      type: 'drill',
+      drills: [
+        { name: '5-10-5 Shuttle — Faster', detail: '8 reps · Beat Week 5 time. Aggressive direction changes.' },
+        { name: 'Ball Juggle + 3 Claps', detail: '3 × 10 reps · Toss up, clap three times before catching. Full focus.' },
+      ]
+    },
+    Wed: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Squat Jump', detail: '4 × 10 reps · Six weeks in. Power is growing.' },
+        { name: 'DB Split Squat', detail: '4 × 10 reps/leg · Control the landing of each lunge.' },
+        { name: 'Push-Up to T-Rotation', detail: '3 × 8 reps/side · Strong rotations.' },
+        { name: 'DB Romanian Deadlift', detail: '4 × 10 reps · Good hamstring tension.' },
+        { name: 'Fitness Circuit', detail: '3 rounds · Strong effort.' },
+        { name: 'Band Row', detail: '4 × 12 reps · End of Phase 3 approaching.' },
+      ],
+      drills: [
+        { name: 'Decision Pass — No Warning', detail: '3 × 12 reps · Parent gives signal without pattern. True reaction.' },
+        { name: '30m Sprint — 12 reps', detail: '12 × 30m · Two more than last week. Peak of volume sprint work.' },
+      ]
+    },
+    Thu: {
+      type: 'drill',
+      drills: [
+        { name: 'Dummy & Go — Step', detail: '8 reps/side · Dummy pass, hold ball, step hard past imaginary defender.' },
+        { name: 'Long Pass Accuracy', detail: '3 × 10/side · Pass to target 10m away. Count hits. Beat last week.' },
+      ]
+    },
+    Fri: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Squat Jump', detail: '4 × 10 reps · End of Phase 3. Maximum effort.' },
+        { name: 'DB Split Squat', detail: '4 × 10 reps/leg · Six weeks of leg strength.' },
+        { name: 'Push-Up to T-Rotation', detail: '3 × 10 reps/side · Best set of the week.' },
+        { name: 'DB Romanian Deadlift', detail: '4 × 12 reps · Strong posterior chain finish.' },
+        { name: 'Fitness Circuit', detail: '3 rounds · Give everything in the last circuit of Phase 3.' },
+        { name: 'Band Row', detail: '4 × 15 reps · Phase 3 complete. Two weeks left.' },
+      ],
+      drills: [
+        { name: 'Full Sequence Under Fatigue', detail: '8 reps · Full sequence drill after the 30m sprints below. Hard.' },
+        { name: 'Interval Run — 6 min', detail: '6 × (30 sec hard / 30 sec walk) · One more interval than last week.' },
+      ]
+    },
+  },
+  7: {
+    Mon: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Strength Circuit A', detail: '3 rounds · 8 goblet squats → 8 push-up T-rotations → 8 DB RDL → 10 band rows → 10 bridges. Rest 90 sec.' },
+        { name: 'Explosive Lunge Jump', detail: '3 × 6 reps/leg · Jump from lunge, switch legs in air. Land softly.' },
+        { name: 'DB Shoulder Press', detail: '3 × 10 reps · Light DBs, press overhead from shoulder height. Seated or standing.' },
+        { name: 'Hollow Body Hold', detail: '3 × 20 sec · Back flat, legs and shoulders lifted slightly. Advanced core.' },
+        { name: 'Tabata Run', detail: '8 rounds × 20 sec hard / 10 sec walk · At park. 4 total minutes. High intensity.' },
+        { name: 'Band Resisted Sprint', detail: '6 × 15m · Band around waist, parent holds end. Sprint against resistance.' },
+      ],
+      drills: [
+        { name: 'Full Match Sequence', detail: '10 reps · Sprint → pick → 3 steps → spin pass left or right on command.' },
+        { name: 'Blind Pass Drill', detail: '3 × 10 reps · Parent stands behind, calls side. Player passes without looking.' },
+      ]
+    },
+    Tue: {
+      type: 'drill',
+      drills: [
+        { name: 'Full Agility Course', detail: '5 runs · Sprint 10m, weave 5 cones, side-step 3m, pick up ball, pass to target. Time it.' },
+        { name: 'Interval Sprints', detail: '6 × 40m · Full sprint, 30 sec rest. Speed and fitness combined.' },
+      ]
+    },
+    Wed: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Strength Circuit A', detail: '3 rounds · Same as Monday. Aim to complete each round faster.' },
+        { name: 'Explosive Lunge Jump', detail: '3 × 6 reps/leg · Explosive off the ground every rep.' },
+        { name: 'DB Shoulder Press', detail: '3 × 10 reps · Stable base, press strong.' },
+        { name: 'Hollow Body Hold', detail: '3 × 25 sec · 5 more seconds than Monday.' },
+        { name: 'Tabata Run', detail: '8 rounds × 20/10 · Push harder on the work intervals.' },
+        { name: 'Band Resisted Sprint', detail: '6 × 15m · Maximum effort each sprint.' },
+      ],
+      drills: [
+        { name: 'Dummy & Go — Full Speed', detail: '8 reps/side · Full speed dummy then break. Most realistic drill in the program.' },
+        { name: 'Long Pass — Accuracy Test', detail: '3 × 10/side · 10m target. Track your hit rate.' },
+      ]
+    },
+    Thu: {
+      type: 'drill',
+      drills: [
+        { name: 'Fatigue Passing', detail: '3 rounds · Run 100m, immediately do 10 passes each side. Simulates late-game.' },
+        { name: 'Ball + Feet Coordination', detail: '4 × length · Juggle ball hand-to-hand while stepping through cone course.' },
+      ]
+    },
+    Fri: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Strength Circuit A', detail: '3 rounds · End of week. Strong effort on every exercise.' },
+        { name: 'Explosive Lunge Jump', detail: '3 × 8 reps/leg · Two more reps. Push the power output.' },
+        { name: 'DB Shoulder Press', detail: '3 × 12 reps · Two extra reps.' },
+        { name: 'Hollow Body Hold', detail: '3 × 30 sec · The 30-second goal.' },
+        { name: 'Tabata Run', detail: '8 rounds · Seven weeks of fitness work showing now.' },
+        { name: 'Band Resisted Sprint', detail: '8 × 15m · Two extra sprints. Explosive finish to the week.' },
+      ],
+      drills: [
+        { name: 'Full Match Sequence — Max Reps', detail: '12 reps · Most reps so far. High intensity.' },
+        { name: 'Agility Course — Time Trial', detail: '3 runs · Beat your best time from Tuesday.' },
+      ]
+    },
+  },
+  8: {
+    Mon: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Strength Circuit A', detail: '4 rounds · Extra round for the final week. Everything you have.' },
+        { name: 'Explosive Lunge Jump', detail: '3 × 8 reps/leg · Final week power work.' },
+        { name: 'DB Shoulder Press', detail: '3 × 12 reps · Strong overhead finish.' },
+        { name: 'Hollow Body Hold', detail: '3 × 30 sec · Eight weeks of core work.' },
+        { name: 'Tabata Run', detail: '8 rounds · Final week. Give maximum effort.' },
+        { name: 'Band Resisted Sprint', detail: '8 × 15m · Last sprint session of the program.' },
+      ],
+      drills: [
+        { name: 'Full Match Sequence', detail: '12 reps · Final week, full effort on every rep.' },
+        { name: 'Blind Pass — Both Sides', detail: '3 × 12 reps · Best blind pass session of the program.' },
+      ]
+    },
+    Tue: {
+      type: 'drill',
+      drills: [
+        { name: 'Final Agility Course', detail: '5 runs · Full course. Aim for your best time of the program.' },
+        { name: 'Sprint Intervals — Peak', detail: '8 × 40m · Most sprints of the program. Peak fitness test.' },
+      ]
+    },
+    Wed: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Strength Circuit A', detail: '4 rounds · Second-to-last workout. Strong.' },
+        { name: 'Explosive Lunge Jump', detail: '3 × 8 reps/leg · Crisp and powerful.' },
+        { name: 'DB Shoulder Press', detail: '3 × 12 reps · Strong.' },
+        { name: 'Hollow Body Hold', detail: '3 × 30 sec · Solid.' },
+        { name: 'Tabata Run', detail: '8 rounds · Second-to-last cardio session.' },
+        { name: 'Band Resisted Sprint', detail: '8 × 15m · Strong sprints.' },
+      ],
+      drills: [
+        { name: 'Dummy & Go — Max Intensity', detail: '10 reps/side · Best dummy pass and break of the whole program.' },
+        { name: 'Long Pass Accuracy Final', detail: '3 × 12/side · Final accuracy test. How much has passing improved?' },
+      ]
+    },
+    Thu: {
+      type: 'drill',
+      drills: [
+        { name: 'Fatigue Passing — Hard', detail: '4 rounds · Run 100m, 10 passes each side. Most rounds of the program.' },
+        { name: 'Full Coordination Circuit', detail: '4 × length · Ball juggle + footwork + cone weave. Bring all skills together.' },
+      ]
+    },
+    Fri: {
+      type: 'workout+drill',
+      workout: [
+        { name: 'Benchmark: Bodyweight Squat', detail: '3 × 12 reps · Same exercise as Week 1. Notice how easy it feels now.' },
+        { name: 'Benchmark: Push-Up', detail: '3 × max reps · How many can you do? Count it.' },
+        { name: 'Benchmark: Plank Hold', detail: '3 × max time · Hold as long as possible. What\'s your best?' },
+        { name: 'Benchmark: Glute Bridge', detail: '3 × 15 reps · Clean and strong.' },
+        { name: 'Final Fitness Circuit', detail: '2 rounds · 10 squat jumps → 10 push-up rotations → 20 high knees → 30 sec plank.' },
+        { name: 'Celebrate', detail: '8 weeks of faithful work. Well done. The discipline to show up every day is its own reward.' },
+      ],
+      drills: [
+        { name: 'Week 1 Benchmark Drill', detail: 'Repeat Week 1 static pass and ball pick-up. See how far you\'ve come.' },
+        { name: 'Free Play — 10 min', detail: 'No structure. Just play with the ball. Enjoy the game itself.' },
+      ]
+    },
+  },
+};
+
+const DAYS = ['Mon','Tue','Wed','Thu','Fri'];
+const STORAGE_KEY = 'rugby_tracker_v2';
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+let state = {
+  checked: {}, // key: "w1-Mon-workout-0" or "w1-Mon-drill-0"
+  daysDone: {}, // key: "w1-Mon" -> true
+};
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) state = JSON.parse(saved);
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════════
+// CALCULATIONS
+// ══════════════════════════════════════════════════════
+
+function totalItemsForDay(week, day) {
+  const d = PROGRAM[week][day];
+  let count = 0;
+  if (d.workout) count += d.workout.length;
+  if (d.drills) count += d.drills.length;
+  return count;
+}
+
+function checkedItemsForDay(week, day) {
+  const d = PROGRAM[week][day];
+  let count = 0;
+  if (d.workout) d.workout.forEach((_,i) => { if (state.checked[`w${week}-${day}-workout-${i}`]) count++; });
+  if (d.drills) d.drills.forEach((_,i) => { if (state.checked[`w${week}-${day}-drill-${i}`]) count++; });
+  return count;
+}
+
+function isDayDone(week, day) {
+  return !!state.daysDone[`w${week}-${day}`];
+}
+
+function totalDaysDone() {
+  return Object.keys(state.daysDone).filter(k => state.daysDone[k]).length;
+}
+
+function weekProgress(week) {
+  let done = 0, total = 0;
+  DAYS.forEach(day => {
+    if (isDayDone(week, day)) done++;
+    total++;
+  });
+  return { done, total, pct: Math.round((done / total) * 100) };
+}
+
+function overallProgress() {
+  let done = 0;
+  for (let w = 1; w <= 8; w++) {
+    DAYS.forEach(day => { if (isDayDone(w, day)) done++; });
+  }
+  return Math.round((done / 40) * 100);
+}
+
+function totalItemsDone() {
+  return Object.keys(state.checked).filter(k => state.checked[k]).length;
+}
+
+function currentWeek() {
+  for (let w = 1; w <= 8; w++) {
+    const p = weekProgress(w);
+    if (p.pct < 100) return w;
+  }
+  return 8;
+}
+
+function weeksDone() {
+  let count = 0;
+  for (let w = 1; w <= 8; w++) {
+    if (weekProgress(w).pct === 100) count++;
+  }
+  return count;
+}
+
+// ══════════════════════════════════════════════════════
+// SCREENS
+// ══════════════════════════════════════════════════════
+
+let currentWeekView = 1;
+let currentDayView = 'Mon';
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if (id === 'home') {
+    document.getElementById('nav-home').classList.add('active');
+    renderHome();
+  } else if (id === 'progress-screen') {
+    document.getElementById('nav-progress').classList.add('active');
+    renderProgress();
+  }
+  window.scrollTo(0, 0);
+}
+
+function openWeek(week) {
+  currentWeekView = week;
+  // Find first incomplete day
+  currentDayView = 'Mon';
+  for (const day of DAYS) {
+    if (!isDayDone(week, day)) { currentDayView = day; break; }
+  }
+  renderWeekScreen();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('week-screen').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  window.scrollTo(0, 0);
+}
+
+function openCurrentWeek() {
+  openWeek(currentWeek());
+}
+
+// ══════════════════════════════════════════════════════
+// RENDER HOME
+// ══════════════════════════════════════════════════════
+
+function renderHome() {
+  const pct = overallProgress();
+  document.getElementById('overall-pct').textContent = pct + '%';
+  document.getElementById('overall-bar').style.width = pct + '%';
+
+  const done = totalDaysDone();
+  const cur = currentWeek();
+  document.getElementById('days-done-stat').textContent = done;
+  document.getElementById('streak-stat').textContent = weeksDone();
+  document.getElementById('weeks-left-stat').textContent = Math.max(0, 8 - weeksDone());
+
+  // Week grid
+  const grid = document.getElementById('week-grid');
+  grid.innerHTML = '';
+
+  for (let w = 1; w <= 8; w++) {
+    const p = weekProgress(w);
+    const isCur = w === cur;
+    const isComplete = p.pct === 100;
+
+    const btn = document.createElement('div');
+    btn.className = 'week-btn' + (isCur ? ' current' : '') + (isComplete ? ' complete' : '');
+    btn.innerHTML = `
+      ${isCur ? '<div class="current-badge"></div>' : ''}
+      <div class="wk-num">${w}</div>
+      <div class="wk-label">Week</div>
+      <div class="wk-progress">${p.pct}%</div>
+    `;
+    btn.onclick = () => openWeek(w);
+    grid.appendChild(btn);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// RENDER WEEK SCREEN
+// ══════════════════════════════════════════════════════
+
+function renderWeekScreen() {
+  const w = currentWeekView;
+  document.getElementById('week-screen-title').innerHTML = `WEEK <span>${w}</span>`;
+  document.getElementById('week-phase-badge').textContent = PHASES[w-1];
+
+  // Tabs
+  const tabs = document.getElementById('day-tabs');
+  tabs.innerHTML = '';
+  DAYS.forEach(day => {
+    const tab = document.createElement('div');
+    tab.className = 'day-tab' + (day === currentDayView ? ' active' : '') + (isDayDone(w, day) ? ' done' : '');
+    tab.textContent = day;
+    tab.onclick = () => { currentDayView = day; renderWeekScreen(); };
+    tabs.appendChild(tab);
+  });
+
+  renderDayContent();
+}
+
+function renderDayContent() {
+  const w = currentWeekView;
+  const day = currentDayView;
+  const data = PROGRAM[w][day];
+  const area = document.getElementById('day-content-area');
+  const dayDone = isDayDone(w, day);
+
+  let html = '';
+
+  // Type badge
+  if (data.type === 'workout+drill') {
+    html += `<span class="day-type-badge badge-workout">⚡ Workout + Drills</span>`;
+  } else {
+    html += `<span class="day-type-badge badge-drill">🏉 Drills Only</span>`;
+  }
+
+  // Workout section
+  if (data.workout) {
+    html += `<div class="ex-section-title">Workout — 15 min</div>`;
+    data.workout.forEach((ex, i) => {
+      const key = `w${w}-${day}-workout-${i}`;
+      const checked = !!state.checked[key];
+      html += `
+        <div class="ex-item ${checked ? 'checked' : ''}" onclick="toggleItem('${key}', '${w}', '${day}')">
+          <div class="ex-check">${checked ? '✓' : ''}</div>
+          <div class="ex-info">
+            <div class="ex-name">${ex.name}</div>
+            <div class="ex-detail">${ex.detail}</div>
+          </div>
+        </div>`;
+    });
+  }
+
+  // Drills section
+  if (data.drills) {
+    html += `<div class="ex-section-title">Drills — ${data.type === 'drill' ? '25–30 min' : '12–15 min'}</div>`;
+    data.drills.forEach((dr, i) => {
+      const key = `w${w}-${day}-drill-${i}`;
+      const checked = !!state.checked[key];
+      html += `
+        <div class="ex-item ${checked ? 'checked' : ''}" onclick="toggleItem('${key}', '${w}', '${day}')">
+          <div class="ex-check">${checked ? '✓' : ''}</div>
+          <div class="ex-info">
+            <div class="ex-name">${dr.name}</div>
+            <div class="ex-detail">${dr.detail}</div>
+          </div>
+        </div>`;
+    });
+  }
+
+  // Complete button
+  const checked = checkedItemsForDay(w, day);
+  const total = totalItemsForDay(w, day);
+  const allChecked = checked === total;
+
+  if (dayDone) {
+    html += `<button class="complete-day-btn done" disabled>✓ Day Complete (${checked}/${total})</button>`;
+  } else if (allChecked) {
+    html += `<button class="complete-day-btn ready" onclick="completeDay('${w}', '${day}')">✓ MARK DAY COMPLETE</button>`;
+  } else {
+    html += `<button class="complete-day-btn" disabled>${checked}/${total} done — check all to complete</button>`;
+  }
+
+  area.innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════════
+// INTERACTIONS
+// ══════════════════════════════════════════════════════
+
+function toggleItem(key, week, day) {
+  if (isDayDone(parseInt(week), day)) return;
+  state.checked[key] = !state.checked[key];
+  saveState();
+  renderDayContent();
+}
+
+function completeDay(week, day) {
+  week = parseInt(week);
+  state.daysDone[`w${week}-${day}`] = true;
+  saveState();
+  renderDayContent();
+  renderWeekScreen();
+
+  // Celebration
+  const wp = weekProgress(week);
+  let emoji = '💪';
+  let title = 'DAY DONE!';
+  let msg = 'Keep showing up. Consistency is the whole game.';
+
+  if (wp.pct === 100) {
+    emoji = '🏆';
+    title = `WEEK ${week} DONE!`;
+    msg = week === 8
+      ? 'Eight weeks complete. That\'s faithful work. Well done — the discipline to keep going when it was hard is worth more than any fitness score.'
+      : `Week ${week} of 8 complete. Phase: ${PHASES[week-1]}. Rest this weekend — the body adapts during recovery.`;
+  } else if (day === 'Fri') {
+    emoji = '🎯';
+    title = 'FRIDAY DONE!';
+    msg = 'Good week. Rest this weekend and come back ready on Monday.';
+  }
+
+  document.getElementById('cel-emoji').textContent = emoji;
+  document.getElementById('cel-title').textContent = title;
+  document.getElementById('cel-msg').textContent = msg;
+  document.getElementById('celebration').classList.add('show');
+}
+
+function closeCelebration() {
+  document.getElementById('celebration').classList.remove('show');
+}
+
+// ══════════════════════════════════════════════════════
+// PROGRESS SCREEN
+// ══════════════════════════════════════════════════════
+
+function renderProgress() {
+  const pct = overallProgress();
+  document.getElementById('p-total-days').textContent = totalDaysDone();
+  document.getElementById('p-total-items').textContent = totalItemsDone();
+  document.getElementById('p-weeks-done').textContent = weeksDone();
+  document.getElementById('p-pct').textContent = pct + '%';
+
+  const list = document.getElementById('week-progress-list');
+  list.innerHTML = '';
+  const cur = currentWeek();
+
+  for (let w = 1; w <= 8; w++) {
+    const p = weekProgress(w);
+    const isCur = w === cur;
+    const isDone = p.pct === 100;
+
+    const row = document.createElement('div');
+    row.className = 'week-row' + (isDone ? ' done' : isCur ? ' current' : '');
+    row.innerHTML = `
+      <div class="week-row-num">${w}</div>
+      <div class="week-row-info">
+        <div class="week-row-name">${PHASES[w-1]} — Week ${w}</div>
+        <div class="week-row-bar"><div class="week-row-fill" style="width:${p.pct}%"></div></div>
+      </div>
+      <div class="week-row-pct">${p.pct}%</div>
+    `;
+    row.onclick = () => openWeek(w);
+    list.appendChild(row);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// RESET
+// ══════════════════════════════════════════════════════
+
+function confirmReset() {
+  if (confirm('Reset ALL training progress? This cannot be undone.')) {
+    state = { checked: {}, daysDone: {} };
+    saveState();
+    renderProgress();
+    renderHome();
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+
+loadState();
+renderHome();
+</script>
+</body>
+</html>
